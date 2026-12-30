@@ -4,6 +4,7 @@
    天体の位置は場所を変えても同じで、変わるのは AC・MC・ハウス。
    依存（index.html本体）：calcPlanet, calcHouses, planetHouse, drawChart, getAspect,
      findEphLunations, bindHold, posText, degToSDD, ltDirectionAt, circDiff, PLANETS ほか
+   東洋の暦の計算は koyomi.js（Koyomi）。ここでは表示だけを行う
    ========================================================================== */
 const Mundane = (() => {
   const $ = id => document.getElementById(id);
@@ -201,6 +202,58 @@ const Mundane = (() => {
     return st.place.tz==='Asia/Tokyo' ? [j] : [j,`現地時間 ${fmtParts(partsAt(st.t,'local'))}（${offLabel()}）`];
   }
 
+  // ---- 東洋の暦（日付は、場所や入力の基準にかかわらず日本時間） ----
+  const kDay = () => Koyomi.day(Koyomi.dayOf(st.t));
+  // 節気などの時刻は分に四捨五入（国立天文台の発表と最大1分ほどの差）
+  const hm = t => { const d = new Date(Math.round(t/60000)*60000+9*3600000); return `${d.getUTCHours()}:${p2(d.getUTCMinutes())}`; };
+  const evText = e => e.name+(e.t?`（${hm(e.t)}）`:'');
+  const isGood = m => Koyomi.GOOD.includes(m);
+  const doyoText = d => `${d.season}の土用 ${d.no}日目（全${d.total}日）${d.mabi?'・間日':''}`;
+  // 時刻はそのままで日付だけ移る。節気など瞬間が決まっているものは、その瞬間へ
+  function goDay(n,t){
+    if(t){ setTime(Math.max(Math.round(t/60000)*60000,t+1000)); return; }
+    const p = partsAt(st.t,'jst'); setTime(fromParts([...Koyomi.ymd(n),p[3],p[4]],'jst'));
+  }
+  function renderKoyomi(){
+    const k = kDay(), row = (h,l) => `<h4>${h}</h4>${l.map(([a,b]) => `<div class="hcard-p">${a}${b?`<small>${b}</small>`:''}</div>`).join('')}`;
+    $('kLine').innerHTML = [[k.rokuyo,k.rokuyo==='大安'?'good':''],['旧暦 '+k.lunarText],[k.kanshi+'の日'],...k.events.map(e => [e.name]),
+      ...(k.doyo?[[doyoText(k.doyo),'doyo']]:[]),...k.marks.map(m => [m,isGood(m)?'good':''])].map(([x,c]) => `<span class="${c||''}">${x}</span>`).join('');
+    const sk = t => `${t.name} ${Koyomi.ymd(t.n).slice(1).join('/')} ${hm(t.t)}`;
+    $('kDay').innerHTML = `<h3>${k.y}年${k.m}月${k.d}日（${k.yobi}）　${k.rokuyo}</h3><div class="hcard-area">旧暦 ${k.lunarText}</div><div>${k.rokuyoNote}</div>`
+      + row('季節',[...k.events.map(e => [evText(e)]),[`いまの節気：${sk(k.sekki)}〜`],[`次の節気：${sk(k.next)}`],
+        ...(k.doyo?[[doyoText(k.doyo),Koyomi.NOTE['土用']+(k.doyo.mabi?`。今日は間日で、${Koyomi.NOTE['土用の間日']}`:'')]]:[])])
+      + row('吉日・凶日',k.marks.length?k.marks.map(m => [`<span class="k-tag ${isGood(m)?'good':''}">${m}</span>`,Koyomi.NOTE[m]]):[['特別な選日はありません']])
+      + row('干支と暦注',[[`年 ${k.yearKanshi}　月 ${k.monthKanshi}　日 ${k.kanshi}`,'年は立春、月は節入りの日で切り替わります'],[`十二直「${k.choku}」　二十八宿「${k.shuku}」`]])
+      + (k.y<1873?'<p class="m-msg">1872年までは旧暦が公式の暦でした。ここでは現在の決め方で計算しているため、当時の暦と日付や六曜が違うことがあります。</p>':'');
+    // 月のカレンダー
+    const a = Koyomi.dayNo(k.y,k.m,1), len = daysInMonth(k.y,k.m), pad = new Date(a*86400000).getUTCDay();
+    $('kCalTitle').textContent = `${k.y}年${k.m}月の暦`;
+    const cells = [...Array(pad).fill('<td></td>'),...Array.from({length:len},(_,i) => {
+      const x = Koyomi.day(a+i), on = x.n===k.n;
+      const ev = [...x.events.map(e => [e.name]),...(x.doyo&&x.doyo.mabi?[['間日']]:[]),...x.marks.filter(m => m==='天赦日'||m==='一粒万倍日').map(m => [m==='天赦日'?m:'一粒万倍','good'])];
+      return `<td class="${x.doyo?'in-doyo':''} ${on?'on':''}"><button type="button" data-kday="${x.n}" ${on?'aria-current="date"':''}><b>${x.d}</b><small class="${x.rokuyo==='大安'?'taian':''}">${x.rokuyo}</small>${ev.map(([e,c]) => `<i class="${c||''}">${e}</i>`).join('')}</button></td>`;
+    })];
+    while(cells.length%7) cells.push('<td></td>');
+    $('kCal').innerHTML = cells.map((c,i) => (i%7?'':'<tr>')+c+(i%7===6?'</tr>':'')).join('');
+    $('kYearTitle').textContent = `${k.y}年の節気・土用・雑節・特別な吉日の一覧`;
+    if($('kYear').open) renderYear(k.y);
+  }
+  let kYearShown = null;
+  function renderYear(y){
+    if(kYearShown===y) return; kYearShown = y;
+    const list = Koyomi.yearEvents(y).map(e => ({n:e.n,t:e.t,name:evText(e)}));
+    for(let n=Koyomi.dayNo(y,1,1);n<Koyomi.dayNo(y+1,1,1);n++){
+      const x = Koyomi.day(n), g = x.marks.filter(isGood);
+      if(g.includes('天赦日')||(g.includes('一粒万倍日')&&x.rokuyo==='大安')) list.push({n,good:true,name:[...(x.rokuyo==='大安'?['大安']:[]),...g].join('＋')});
+    }
+    $('kYearList').innerHTML = list.sort((a,b) => a.n-b.n).map(e => { const x = Koyomi.day(e.n); return `<button type="button" data-kday="${e.n}" data-kt="${e.t||''}"><span>${x.m}/${x.d}（${x.yobi}）</span><span class="${e.good?'k-tag good':''}" style="white-space:normal">${e.name}</span></button>`; }).join('');
+  }
+  function koyomiText(){
+    const k = kDay();
+    return [`- 暦 ${k.rokuyo}／旧暦${k.lunarText}／${k.kanshi}の日`,...(k.events.length?[`- 節目 ${k.events.map(evText).join('・')}`]:[]),
+      ...(k.doyo?[`- 土用 ${doyoText(k.doyo)}`]:[]),...(k.marks.length?[`- 選日 ${k.marks.join('・')}`]:[])];
+  }
+
   function drawWheel(){
     const w = $('mundaneView').clientWidth||680;
     const size = Math.max(280,Math.min(760,w>=880?w-366:w,Math.max(560,window.innerHeight-80)));
@@ -218,6 +271,7 @@ const Mundane = (() => {
     $('mLat').value = st.place.lat; $('mLon').value = st.place.lon;
     msg(`${coordText(st.place)}${st.place.tzFrom?`／現地時間は、近い都市「${st.place.tzFrom}」の時差で表示しています`:''}`);
     $('mTitle').textContent = heading();
+    renderKoyomi();
     drawWheel();
     $('mTable').innerHTML = PLANETS.map(p => `<tr><td>${sym(p)}</td><td>${posText(cur.pos[p])}${R(p)}</td><td>${planetHouse(cur.pos[p],cur.houses)}</td></tr>`).join('')
       + [['AC',0],['MC',9]].map(([n,k]) => `<tr><td>${n}</td><td>${posText(cur.houses[k])}</td><td></td></tr>`).join('');
@@ -231,7 +285,7 @@ const Mundane = (() => {
   // note用：Markdownの表
   function copyText(){
     const pt = d => { const s = degToSDD(d); return `${SIGNS[s.si]} ${s.d}°${p2(s.m)}'`; };
-    return [`## ${heading()}`,'',...timeLines().map(s => '- '+s),`- 場所 ${st.place.name}（${coordText(st.place)}）`,'',
+    return [`## ${heading()}`,'',...timeLines().map(s => '- '+s),`- 場所 ${st.place.name}（${coordText(st.place)}）`,...koyomiText(),'',
       '| 天体 | 位置 | ハウス | ハウスのテーマ |','| --- | --- | --- | --- |',
       ...PLANETS.map(p => { const h = planetHouse(cur.pos[p],cur.houses); return `| ${PNAMES[p]} | ${pt(cur.pos[p])}${cur.retro(p)?'（逆行）':''} | 第${h}ハウス | ${HOUSES[h-1][0]} |`; }),
       `| AC | ${pt(cur.houses[0])} | | |`,`| MC | ${pt(cur.houses[9])} | | |`,'',
@@ -281,6 +335,12 @@ const Mundane = (() => {
         else if(e.key==='ArrowUp'||e.key==='ArrowDown'){ e.preventDefault(); commit(); shift(UNITS[i],e.key==='ArrowUp'?1:-1); }
       });
     });
+    $('kYear').addEventListener('toggle',() => { if($('kYear').open) renderYear(kDay().y); });
+    [$('kCal'),$('kYearList')].forEach(box => box.addEventListener('click',e => {
+      const b = e.target.closest('[data-kday]'); if(!b) return;
+      const n = b.dataset.kday; goDay(Number(n),Number(b.dataset.kt)||0);
+      const again = box.querySelector(`[data-kday="${n}"]`); if(again) again.focus({preventScroll:true});
+    }));
     $('mHousePick').addEventListener('click',e => { const b = e.target.closest('[data-house]'); if(b){ const n = b.dataset.house; selectHouse(Number(n)); $('mHousePick').querySelector(`[data-house="${n}"]`).focus(); } });
     $('mChart').addEventListener('click',e => {
       const b = e.currentTarget.getBoundingClientRect(), x = (e.clientX-b.left)/b.width-0.5, y = (e.clientY-b.top)/b.height-0.5;
