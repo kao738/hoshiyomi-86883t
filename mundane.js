@@ -4,7 +4,7 @@
    天体の位置は場所を変えても同じで、変わるのは AC・MC・ハウス。
    依存（index.html本体）：calcPlanet, calcHouses, planetHouse, drawChart, getAspect,
      findEphLunations, bindHold, posText, degToSDD, ltDirectionAt, circDiff, PLANETS ほか
-   東洋の暦の計算は koyomi.js（Koyomi）。ここでは表示だけを行う
+   東洋の暦の計算は koyomi.js（Koyomi）、株価は market-data.js、ニュースは day-news.js。ここでは表示だけを行う
    ========================================================================== */
 const Mundane = (() => {
   const $ = id => document.getElementById(id);
@@ -248,6 +248,50 @@ const Mundane = (() => {
     }
     $('kYearList').innerHTML = list.sort((a,b) => a.n-b.n).map(e => { const x = Koyomi.day(e.n); return `<button type="button" data-kday="${e.n}" data-kt="${e.t||''}"><span>${x.m}/${x.d}（${x.yobi}）</span><span class="${e.good?'k-tag good':''}" style="white-space:normal">${e.name}</span></button>`; }).join('');
   }
+  // ---- その日の株価とニュース（日付は日本時間。読み込みは操作が止まってから） ----
+  let newsDay = null, newsTimer = 0, newsNo = 0, newsLight = false, stocks = [];
+  const num = v => v.toLocaleString('ja-JP',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const sign = v => (v>0?'+':v<0?'−':'±')+num(Math.abs(v));
+  const md = s => s.split('-').slice(1).map(Number).join('/');
+  const chg = x => x.diff===null ? '' : `${sign(x.diff)}（${sign(x.pct)}%）`;
+  const STOCK_NOTE = {'オルカン':'全世界株ETF「ACWI」の価格（米ドル）。投資信託の基準価額とは別の数字です'};
+  function renderNews(){
+    const n = Koyomi.dayOf(st.t);
+    if(n===newsDay) return;
+    newsDay = n; stocks = []; const no = ++newsNo;
+    clearTimeout(newsTimer);
+    if(n>Koyomi.dayOf(Date.now())){ $('nStock').innerHTML = $('nNews').innerHTML = '<div class="hcard-p">まだ来ていない日付です。</div>'; return; }
+    $('nStock').innerHTML = $('nNews').innerHTML = '<div class="hcard-p">読み込んでいます…</div>';
+    newsTimer = setTimeout(() => { loadStock(n,no); loadNews(n,no); },350);
+  }
+  async function loadStock(n,no){
+    const [y,m,d] = Koyomi.ymd(n), key = `${y}-${p2(m)}-${p2(d)}`, list = await MarketData.getCloses(key);
+    if(no!==newsNo) return;
+    stocks = list;
+    $('nStock').innerHTML = list.length ? list.map(x => `<div class="n-item"><b>${esc(x.name)}</b>　${num(x.close)}　<span class="${x.diff>0?'n-up':x.diff<0?'n-down':''}">${chg(x)}</span><small class="m-msg" style="display:block">${md(x.date)}の終値${x.date===key?'':'（この日の記録がないため、直前のもの）'}${x.prevDate?`。差は${md(x.prevDate)}の終値と比べたもの`:''}${STOCK_NOTE[x.name]?'。'+STOCK_NOTE[x.name]:''}</small></div>`).join('')
+      + '<p class="m-msg">赤が上昇、青が下落です。日付は各市場の現地の日付です。</p>' : '<div class="hcard-p">この日の株価の記録はありません（2026年1月2日から記録しています）。</div>';
+  }
+  async function loadNews(n,no){
+    const [y,m,d] = Koyomi.ymd(n); let r = null, failed = false;
+    try{ r = await DayNews.near(y,m,d); }catch(e){ failed = true; }
+    if(no!==newsNo) return;
+    if(failed) newsDay = null; // 次の操作でやり直す
+    const link = (u,t) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`;
+    const more = `<p class="m-msg">この日の記事を探す（Googleニュース）：${['経済','国際','政治'].map(w => link(DayNews.searchUrl(w,y,m,d),w)).join('')}</p>`;
+    if(!r){ $('nNews').innerHTML = `<div class="hcard-p">${failed?'ニュースを読み込めませんでした。通信を確認して、もう一度日付を動かしてください。':'この日の前後のニュースは登録されていません。'}</div>${more}`; return; }
+    const draw = () => {
+      const show = r.items.filter(x => newsLight||!x.light), hidden = r.items.some(x => x.light);
+      $('nNews').innerHTML = (r.back?`<div class="hcard-area">${m}/${d}は登録がないため、${r.date[1]}/${r.date[2]}のニュースです</div>`:'')
+        + (show.map(x => `<div class="n-item">${x.tags.map(t => `<span class="k-tag">${esc(t)}</span>`).join('')}${esc(x.text)}${x.links.map(l => link(l.url,l.name)).join('')}</div>`).join('')||'<div class="hcard-p">スポーツ・芸能・訃報のほかは登録されていません。</div>')
+        + (hidden?`<label class="m-lbl" style="display:block;margin-top:8px"><input type="checkbox" id="nLight" ${newsLight?'checked':''}> スポーツ・芸能・訃報も表示</label>`:'')
+        + more + `<p class="m-msg">出典：${link(DayNews.pageUrl(r.date[0],r.date[1]),'ウィキペディア「最近の出来事」')}（CC BY-SA 4.0）。有志の編集による一覧なので、記事に使う時は報道元を確かめてください。</p>`;
+      const c = $('nLight'); if(c) c.addEventListener('change',() => { newsLight = c.checked; draw(); $('nLight').focus(); });
+    };
+    draw();
+  }
+  function stockText(){
+    return stocks.length ? ['### 株価','','| 銘柄 | 終値 | 差 | 取引日 | 比べた日 |','| --- | --- | --- | --- | --- |',...stocks.map(x => `| ${x.name==='オルカン'?'全世界株ETF（ACWI・米ドル）':x.name} | ${num(x.close)} | ${chg(x)} | ${md(x.date)} | ${x.prevDate?md(x.prevDate):''} |`),''] : [];
+  }
   function koyomiText(){
     const k = kDay();
     return [`- 暦 ${k.rokuyo}／旧暦${k.lunarText}／${k.kanshi}の日`,...(k.events.length?[`- 節目 ${k.events.map(evText).join('・')}`]:[]),
@@ -272,6 +316,7 @@ const Mundane = (() => {
     msg(`${coordText(st.place)}${st.place.tzFrom?`／現地時間は、近い都市「${st.place.tzFrom}」の時差で表示しています`:''}`);
     $('mTitle').textContent = heading();
     renderKoyomi();
+    renderNews();
     drawWheel();
     $('mTable').innerHTML = PLANETS.map(p => `<tr><td>${sym(p)}</td><td>${posText(cur.pos[p])}${R(p)}</td><td>${planetHouse(cur.pos[p],cur.houses)}</td></tr>`).join('')
       + [['AC',0],['MC',9]].map(([n,k]) => `<tr><td>${n}</td><td>${posText(cur.houses[k])}</td><td></td></tr>`).join('');
@@ -291,7 +336,7 @@ const Mundane = (() => {
       `| AC | ${pt(cur.houses[0])} | | |`,`| MC | ${pt(cur.houses[9])} | | |`,'',
       `### アスペクト（オーブ${st.orb}°以内）`,'','| 天体 | アスペクト | 天体 | オーブ |','| --- | --- | --- | --- |',
       ...cur.aspects.map(x => `| ${PNAMES[x.a]} | ${x.name} | ${PNAMES[x.b]} | ${x.orb}° |`),'',
-      '### 読みどころ','',...points().flatMap(([h,l]) => [`**${h}**`,...l.map(s => '- '+s),''])].join('\n');
+      ...stockText(),'### 読みどころ','',...points().flatMap(([h,l]) => [`**${h}**`,...l.map(s => '- '+s),''])].join('\n');
   }
 
   // ---- 画面切り替え・操作 ----

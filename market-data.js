@@ -38,5 +38,19 @@ const MarketData = (() => {
     return null;
   }
 
-  return { load, getNear };
+  // 銘柄ごとの、その日以前でいちばん新しい終値とその1つ前の記録との差（最大7日さかのぼる）
+  // 収集が抜けた日があるため、1つ前の記録が前の取引日とは限らない。画面には必ず prevDate を添える
+  // 日付は各市場の現地の取引日。戻り値：[{name, date, close, prevDate, diff, pct}]
+  async function getCloses(dateStr){
+    const data = await load(), days = Object.keys(data).filter(d => d<=dateStr).sort().reverse();
+    const from = new Date(Date.parse(dateStr+'T00:00:00Z')-7*86400000).toISOString().slice(0,10);
+    return ['日経平均','S&P500','オルカン'].flatMap(name => {
+      const [a,b] = days.filter(d => typeof data[d][name]==='number');
+      if(!a||a<from) return [];
+      const close = data[a][name], prev = b ? data[b][name] : null;
+      return [{name,date:a,close,prevDate:b||null,diff:prev===null?null:close-prev,pct:prev===null?null:(close/prev-1)*100}];
+    });
+  }
+
+  return { load, getNear, getCloses };
 })();
