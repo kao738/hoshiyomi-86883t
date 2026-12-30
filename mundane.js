@@ -143,8 +143,25 @@ const Mundane = (() => {
     const n = nearest(lat,lon);
     setPlace({name,lat,lon,tz:n.tz,tzFrom:n.name});
   }
+  // 「37.29」「北緯37.29」「37.29N」「37.29, 136.96」（緯度の欄に両方を貼り付け）を読む。読めない時はNaN
+  function readCoord(text,negative){
+    const s = text.normalize('NFKC').replace(/[−ー–]/g,'-').trim(), m = s.match(/^[^\d.+-]*([+-]?(?:\d+\.?\d*|\.\d+))[^\d.]*$/);
+    return m ? Number(m[1])*(negative.test(s)&&!m[1].startsWith('-')?-1:1) : NaN;
+  }
+  function applyCoords(){
+    let a = $('mLat').value, b = $('mLon').value;
+    const pair = a.normalize('NFKC').trim().split(/[,、\s]+/).filter(x => /\d/.test(x));
+    if(pair.length===2) [a,b] = pair;
+    const la = readCoord(a,/南緯|S/i), lo = readCoord(b,/西経|W/i);
+    if(la===st.place.lat&&lo===st.place.lon){ render(); return; }
+    searchNo++;
+    setCustom(`指定地点（${la}, ${lo}）`,la,lo);
+  }
+  // 入力欄から離れた時も反映する（ボタンを押し忘れたまま日時を変えると、元の値に戻ってしまうため）
+  function onLeave(id,fn){ const f = $(id); f.addEventListener('focusout',e => { if(!f.contains(e.relatedTarget)) fn(); }); }
+  let searched = '';
   async function search(){
-    const q = $('mSearch').value.trim(); if(!q) return;
+    const q = $('mSearch').value.trim(); searched = q; if(!q) return;
     const no = ++searchNo;
     const known = ALL.find(p => p.name.split('（')[0]===q);
     if(known){ setPlace(known); return; }
@@ -373,11 +390,10 @@ const Mundane = (() => {
     $('mPlace').addEventListener('change',e => { searchNo++; if(e.target.value!=='custom') setPlace(ALL[Number(e.target.value)]); });
     $('mSearchForm').addEventListener('submit',e => { e.preventDefault(); search(); });
     $('mCoordForm').addEventListener('submit',e => {
-      e.preventDefault(); searchNo++;
-      const n = id => { const s = $(id).value.normalize('NFKC').replace(/[−ー]/g,'-').trim(); return s===''?NaN:Number(s); };
-      const la = n('mLat'), lo = n('mLon');
-      setCustom(`指定地点（${la}, ${lo}）`,la,lo);
+      e.preventDefault(); applyCoords();
     });
+    onLeave('mCoordForm',() => { if($('mPlaceMsg').classList.contains('err')||$('mLat').value!==String(st.place.lat)||$('mLon').value!==String(st.place.lon)) applyCoords(); });
+    onLeave('mSearchForm',() => { if($('mSearch').value.trim()!==searched) search(); });
     RulerView.init({onHouse:selectHouse,onScheme:setScheme});
     document.querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click',() => $(b.dataset.jump).scrollIntoView({behavior:'smooth',block:'start'})));
     $('mBasis').addEventListener('change',e => { st.basis = e.target.value; save(); render(); });
