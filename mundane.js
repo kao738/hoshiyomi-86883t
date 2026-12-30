@@ -5,6 +5,7 @@
    依存（index.html本体）：calcPlanet, calcHouses, planetHouse, drawChart, getAspect,
      findEphLunations, bindHold, posText, degToSDD, ltDirectionAt, circDiff, PLANETS ほか
    東洋の暦の計算は koyomi.js（Koyomi）、株価は market-data.js、ニュースは day-news.js。ここでは表示だけを行う
+   ルーラーの計算は rulers.js、その画面は ruler-view.js、出来事の比較研究は research.js
    ========================================================================== */
 const Mundane = (() => {
   const $ = id => document.getElementById(id);
@@ -63,7 +64,7 @@ const Mundane = (() => {
   const AXIS_ORB = 8;
   const SEASONS = [['mar_equinox','春分図'],['jun_solstice','夏至図'],['sep_equinox','秋分図'],['dec_solstice','冬至図']];
 
-  const st = { t: Date.now(), basis: 'jst', place: ALL[0], label: '', sel: null, orb: 5 };
+  const st = { t: Date.now(), basis: 'jst', place: ALL[0], label: '', sel: null, orb: 5, scheme: 'modern' };
   let cur = null, searchNo = 0;
 
   // ---- 時刻 ----
@@ -134,7 +135,7 @@ const Mundane = (() => {
     const r = Math.PI/180, c = p => Math.sin(lat*r)*Math.sin(p.lat*r)+Math.cos(lat*r)*Math.cos(p.lat*r)*Math.cos((lon-p.lon)*r);
     return ALL.reduce((a,b) => c(b)>c(a) ? b : a);
   }
-  function save(){ try{ localStorage.setItem(KEY,JSON.stringify({place:st.place,basis:st.basis})); }catch{} }
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify({place:st.place,basis:st.basis,scheme:st.scheme})); }catch{} }
   function setPlace(p){ st.place = p; save(); render(); }
   function setCustom(name,lat,lon){
     if(!(Math.abs(lat)<=90&&Math.abs(lon)<=180)){ msg('緯度は−90〜90、経度は−180〜180の数字で入力してください。',true); return; }
@@ -161,11 +162,11 @@ const Mundane = (() => {
   }
 
   // ---- 計算 ----
-  function compute(){
-    const jd = jdOf(st.t), pos = {}, houses = calcHouses(jd,st.place.lat,st.place.lon);
+  function chartAt(t,place,orb=st.orb){
+    const jd = jdOf(t), pos = {}, houses = calcHouses(jd,place.lat,place.lon);
     PLANETS.forEach(p => pos[p] = calcPlanet(p,jd));
     const aspects = [];
-    PLANETS.forEach((a,i) => PLANETS.slice(i+1).forEach(b => { const x = getAspect(pos[a],pos[b]); if(x&&parseFloat(x.orb)<=st.orb) aspects.push({a,b,...x}); }));
+    PLANETS.forEach((a,i) => PLANETS.slice(i+1).forEach(b => { const x = getAspect(pos[a],pos[b]); if(x&&parseFloat(x.orb)<=orb) aspects.push({a,b,...x}); }));
     aspects.sort((x,y) => x.orb-y.orb);
     const angular = [];
     PLANETS.forEach(p => AXES.forEach(([i,ax,mean]) => { const o = Math.abs(circDiff(pos[p],houses[i])); if(o<=AXIS_ORB) angular.push({p,ax,mean,o}); }));
@@ -178,7 +179,8 @@ const Mundane = (() => {
   const esc = s => s.replace(/[&<>"]/g,c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const sym = p => `${PSYM[p]}&#xFE0E; ${PNAMES[p]}`;
   const R = p => cur.retro(p) ? ' <span class="eph-r">R</span>' : '';
-  const ruler = n => SIGN_RULER[degToSDD(cur.houses[n-1]).si];
+  const ruler = n => Rulers.rulerOf(degToSDD(cur.houses[n-1]).si,st.scheme);
+  const rulerCtx = () => ({pos:cur.pos,houses:cur.houses,retro:cur.retro,scheme:st.scheme,sel:st.sel,HOUSES,BODY});
 
   function card(n){
     const [name,area] = HOUSES[n-1], rl = ruler(n), rh = planetHouse(cur.pos[rl],cur.houses), list = cur.inHouse[n-1];
@@ -265,11 +267,16 @@ const Mundane = (() => {
     newsTimer = setTimeout(() => { loadStock(n,no); loadNews(n,no); },350);
   }
   async function loadStock(n,no){
-    const [y,m,d] = Koyomi.ymd(n), key = `${y}-${p2(m)}-${p2(d)}`, list = await MarketData.getCloses(key);
+    const [y,m,d] = Koyomi.ymd(n), key = `${y}-${p2(m)}-${p2(d)}`, [list,day] = await Promise.all([MarketData.getCloses(key),MarketData.getDayStatus(key)]);
     if(no!==newsNo) return;
     stocks = list;
-    $('nStock').innerHTML = list.length ? list.map(x => `<div class="n-item"><b>${esc(x.name)}</b>　${num(x.close)}　<span class="${x.diff>0?'n-up':x.diff<0?'n-down':''}">${chg(x)}</span><small class="m-msg" style="display:block">${md(x.date)}の終値${x.date===key?'':'（この日の記録がないため、直前のもの）'}${x.prevDate?`。差は${md(x.prevDate)}の終値と比べたもの`:''}${STOCK_NOTE[x.name]?'。'+STOCK_NOTE[x.name]:''}</small></div>`).join('')
-      + '<p class="m-msg">赤が上昇、青が下落です。日付は各市場の現地の日付です。</p>' : '<div class="hcard-p">この日の株価の記録はありません（2026年1月2日から記録しています）。</div>';
+    const jst = t => fmtParts(partsAt(t,'jst')).slice(5);
+    $('nStock').innerHTML = Object.entries(day).map(([name,s]) => {
+      const x = list.find(v => v.name===name), src = `出典：<a href="${MarketData.SERIES[name].url}" target="_blank" rel="noopener noreferrer">Yahoo Finance</a>`;
+      const state = x&&x.date===key ? '' : `<span class="k-tag r-${s.kind}">${m}/${d}は${esc(s.text)}</span>`;
+      if(!x) return `<div class="n-item"><b>${esc(name)}</b>　${state}<small class="m-msg" style="display:block">値は未確認です。${src}</small></div>`;
+      return `<div class="n-item"><b>${esc(name)}</b>　${num(x.close)}　<span class="${x.diff>0?'n-up':x.diff<0?'n-down':''}">${chg(x)}</span> <span class="k-tag">確定終値</span>${state}<small class="m-msg" style="display:block">基準：${md(x.date)}の取引終了（日本時間 ${jst(MarketData.closeAt(name,x.date))}ごろ）${x.prevDate?`。差は${md(x.prevDate)}の終値と比べたもの`:''}${STOCK_NOTE[name]?'。'+STOCK_NOTE[name]:''}。${src}</small></div>`;
+    }).join('') + '<p class="m-msg">赤が上昇、青が下落です。日付は各市場の現地の日付です。ここに出すのは確定した終値だけで、取引中の速報値は出しません。記録は2026年1月2日からです。</p>';
   }
   async function loadNews(n,no){
     const [y,m,d] = Koyomi.ymd(n); let r = null, failed = false;
@@ -305,7 +312,7 @@ const Mundane = (() => {
   }
   function render(){
     if($('mundaneView').hidden) return;
-    cur = compute();
+    cur = chartAt(st.t,st.place);
     partsAt(st.t,st.basis).forEach((v,i) => F[i].value = i>2?p2(v):v);
     $('mBasis').value = st.basis;
     $('mOtherTime').textContent = timeLines().join(' ／ ');
@@ -325,6 +332,8 @@ const Mundane = (() => {
     $('mPoints').innerHTML = points().map(([h,l]) => `<h4>${h}</h4>${l.map(s => `<div class="hcard-p">${s}</div>`).join('')}`).join('');
     $('mAspects').innerHTML = cur.aspects.map(x => `<tr><td>${sym(x.a)}</td><td>${sym(x.b)}</td><td><span class="abadge a-${x.cls}">${x.sym} ${x.name}</span></td><td>${x.orb}°</td></tr>`).join('')||'<tr><td colspan="4">このオーブではありません</td></tr>';
     $('mHouses').innerHTML = HOUSES.map((_,k) => card(k+1)).join('');
+    RulerView.render(rulerCtx());
+    Research.refresh();
   }
 
   // note用：Markdownの表
@@ -336,7 +345,7 @@ const Mundane = (() => {
       `| AC | ${pt(cur.houses[0])} | | |`,`| MC | ${pt(cur.houses[9])} | | |`,'',
       `### アスペクト（オーブ${st.orb}°以内）`,'','| 天体 | アスペクト | 天体 | オーブ |','| --- | --- | --- | --- |',
       ...cur.aspects.map(x => `| ${PNAMES[x.a]} | ${x.name} | ${PNAMES[x.b]} | ${x.orb}° |`),'',
-      ...stockText(),'### 読みどころ','',...points().flatMap(([h,l]) => [`**${h}**`,...l.map(s => '- '+s),''])].join('\n');
+      ...RulerView.text(rulerCtx()),...stockText(),'### 読みどころ','',...points().flatMap(([h,l]) => [`**${h}**`,...l.map(s => '- '+s),''])].join('\n');
   }
 
   // ---- 画面切り替え・操作 ----
@@ -348,11 +357,15 @@ const Mundane = (() => {
     if(m) render(); else if(CD) renderWheel(getTodayPos());
   }
   function selectHouse(n){ st.sel = st.sel===n ? null : n; render(); }
+  function setScheme(s){ st.scheme = s; save(); render(); }
+  // 保存した出来事の図を開く
+  function openChart(t,place,label){ searchNo++; st.place = place; save(); setTime(t,label); }
 
   (function init(){
     try{
       const s = JSON.parse(localStorage.getItem(KEY)), p = s&&s.place;
       if(p&&typeof p.name==='string'&&Math.abs(p.lat)<=MAX_LAT&&Math.abs(p.lon)<=180){ offsetMs(0,p.tz); st.place = p; if(s.basis==='local') st.basis = 'local'; }
+      if(s&&Rulers.SCHEMES[s.scheme]) st.scheme = s.scheme;
     }catch{}
     let k = 0;
     $('mPlace').innerHTML = Object.entries(PLACES).map(([g,l]) => `<optgroup label="${g}">${l.map(p => `<option value="${k++}">${esc(p[0])}</option>`).join('')}</optgroup>`).join('')+'<option value="custom" hidden></option>';
@@ -365,6 +378,8 @@ const Mundane = (() => {
       const la = n('mLat'), lo = n('mLon');
       setCustom(`指定地点（${la}, ${lo}）`,la,lo);
     });
+    RulerView.init({onHouse:selectHouse,onScheme:setScheme});
+    document.querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click',() => $(b.dataset.jump).scrollIntoView({behavior:'smooth',block:'start'})));
     $('mBasis').addEventListener('change',e => { st.basis = e.target.value; save(); render(); });
     $('mNow').addEventListener('click',() => setTime(Date.now()));
     $('mOrb').addEventListener('change',e => { st.orb = Number(e.target.value); render(); });
@@ -399,8 +414,9 @@ const Mundane = (() => {
       setTimeout(() => $('mCopyMsg').textContent = '',4000);
     });
     window.addEventListener('resize',() => { if(!$('mundaneView').hidden&&cur) drawWheel(); });
-    if(location.hash==='#mundane') setMode('mundane');
   })();
 
-  return {setMode,setTime,setCustom,setPlace,copyText,PLACES:ALL,state:st,get chart(){return cur;}};
+  return {setMode,setTime,setCustom,setPlace,openChart,setScheme,chartAt,coordText,copyText,PLACES:ALL,state:st,get chart(){return cur;}};
 })();
+// research.js が Mundane を参照するため、定義が終わってから開く
+if(location.hash==='#mundane') Mundane.setMode('mundane');

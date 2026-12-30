@@ -271,6 +271,97 @@
 .n-item { padding: 7px 0; border-bottom: 1px solid rgba(26,42,74,0.08); overflow-wrap: anywhere; }
 .n-item .k-tag { font-size: 11px; padding: 0 7px; margin-right: 4px; }
 #nNews a { color: #1f5fa8; margin-left: 6px; }
+#nStock a { color: #1f5fa8; }
+.k-tag.r-closed { background: #eceff5; }
+.k-tag.r-unknown { background: #fff; border-style: dashed; color: var(--muted); }
+.n-item .k-tag, .c-l .k-tag { white-space: normal; }
+/* === ルーラーの分析（マンデン図） === */
+.m-jump { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 6px 0 10px; }
+.m-jump .nav-btn, .s-btns .nav-btn, .s-tools .nav-btn, .s-econ .nav-btn, #sEconAdd { font-size: 12px; padding: 7px 10px; }
+.m-sec { border-top: 2px solid rgba(184,134,11,0.45); margin-top: 26px; padding-top: 6px; scroll-margin-top: 150px; }
+.m-sec > h2 { font-family: sans-serif; font-size: 17px; color: var(--navy); margin: 10px 0 6px; }
+.m-lead { font-family: sans-serif; font-size: 13px; line-height: 1.75; color: var(--text); margin-bottom: 8px; }
+.r-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 8px 0; }
+.r-switch .mode-switch { margin: 0; }
+.r-switch .mode-switch button { padding: 8px 12px; }
+.r-box summary, .r-term summary { cursor: pointer; font-family: sans-serif; font-size: 13px; font-weight: 700; color: var(--navy); padding: 8px 0; }
+.r-term summary { font-size: 12px; font-weight: 400; color: #1f5fa8; padding: 4px 0; }
+.r-box .wheel-table { width: 100%; max-width: 420px; }
+.r-box .wheel-table .use { font-weight: 700; background: #fff8e1; }
+.r-box .wheel-table .diff td:first-child::after { content: " ※"; color: var(--gold); }
+.r-src { display: inline-block; font-size: 11px; font-weight: 700; line-height: 1.5; padding: 0 6px; border-radius: 3px; background: #e6edf8; color: #1d4a8f; }
+.r-src.read { background: #fbf0d2; color: #6f4f00; }
+.r-map { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (min-width: 900px) { .r-map { grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); } }
+.r-svg { display: block; width: 100%; max-width: 680px; margin: 0 auto; background: #fff; border-radius: 8px; border: 1px solid rgba(26,42,74,0.12); }
+.r-lines path { fill: none; stroke: #7a869f; stroke-width: 1.6; }
+.r-lines .dim { opacity: 0.22; }
+.r-lines .hi-o { stroke: #b8860b; stroke-width: 3; }
+.r-lines .hi-i { stroke: #2a62b8; stroke-width: 2.4; }
+.r-node rect { fill: #f6f8fc; stroke: rgba(26,42,74,0.35); stroke-width: 1.3; }
+.r-node[data-rhouse] { cursor: pointer; }
+.r-node[data-rhouse]:hover rect { fill: #e8eef8; }
+.r-node:focus { outline: none; }
+.r-node:focus-visible rect { stroke: #1f5fa8; stroke-width: 3; }
+.r-node.on rect { fill: #fff3c4; stroke: var(--gold); stroke-width: 2.5; }
+.r-node.to rect { stroke: var(--gold); stroke-width: 2.5; }
+.r-node text { font-family: sans-serif; text-anchor: middle; fill: #1a2a4a; pointer-events: none; }
+.r-node .b { font-size: 20px; font-weight: 700; }
+.r-node .s { font-size: 18px; }
+.r-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 205px), 1fr)); gap: 8px; margin: 12px 0; }
+.r-link { display: block; text-align: left; background: #fff; border: 1.5px solid rgba(26,42,74,0.15); border-radius: 8px; padding: 9px 10px; cursor: pointer; font-family: sans-serif; font-size: 12.5px; line-height: 1.7; color: var(--navy); }
+.r-link:hover { background: #f3f6fb; }
+.r-link.on { background: #fff8e1; border-color: var(--gold); }
+.r-link > b, .r-link > span { display: block; }
+.r-steps { padding-left: 1.4em; }
+.r-steps small { color: var(--muted); font-size: 11.5px; margin-left: 5px; }
+.r-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-family: sans-serif; font-size: 12px; color: var(--navy); margin-bottom: 8px; }
+.r-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.r-legend .ru, .r-bar .ru { background: #b8860b; }
+.r-legend .pl, .r-bar .pl { background: #2a62b8; }
+.r-row { display: grid; grid-template-columns: minmax(130px, 38%) minmax(0, 1fr); gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid rgba(26,42,74,0.08); }
+.r-lab { overflow-wrap: anywhere; line-height: 1.5; }
+.r-lab small { display: block; font-size: 11px; color: var(--muted); }
+.r-bar { display: flex; align-items: center; gap: 6px; height: 16px; border-left: 1px solid rgba(26,42,74,0.3); }
+.r-bar i { display: block; height: 12px; border-radius: 0 4px 4px 0; }
+.r-bar span { font-size: 12px; font-variant-numeric: tabular-nums; }
+.r-chains { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 142px), 1fr)); gap: 8px; }
+.r-chain { background: #fff; border: 1.5px solid rgba(26,42,74,0.12); border-radius: 8px; padding: 10px 6px; font-family: sans-serif; font-size: 12.5px; line-height: 1.55; color: var(--navy); text-align: center; }
+.r-chain i { display: block; font-style: normal; color: var(--gold); line-height: 1.3; }
+.r-chain .end { font-size: 12px; font-weight: 700; color: #7a5800; }
+.r-term h4 { margin-top: 6px; }
+.r-term .none { font-weight: 400; color: var(--muted); }
+.r-term p { font-size: 12.5px; padding-bottom: 4px; }
+/* === 過去の出来事との比較研究（マンデン図） === */
+.s-list { display: grid; gap: 6px; }
+.s-item { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; background: #fff; border: 1.5px solid rgba(26,42,74,0.12); border-radius: 8px; padding: 9px 12px; font-family: sans-serif; font-size: 13px; color: var(--navy); }
+.s-item.on { border-color: var(--gold); }
+.s-item label { display: flex; gap: 9px; align-items: flex-start; cursor: pointer; min-width: 0; flex: 1 1 220px; overflow-wrap: anywhere; }
+.s-item input, .s-check input { accent-color: var(--navy); width: 17px; height: 17px; flex-shrink: 0; margin-top: 1px; }
+.s-item small { display: block; color: var(--muted); font-size: 12px; }
+.s-btns, .s-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.s-tools { margin: 10px 0; }
+.s-form { background: #fff; border: 1.5px solid rgba(26,42,74,0.12); border-radius: 8px; padding: 12px 14px; margin: 12px 0; font-family: sans-serif; }
+.s-form .form-input { font-size: 16px; }
+.s-form textarea { line-height: 1.6; resize: vertical; }
+.s-check { font-family: sans-serif; display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--navy); margin: 8px 0; }
+.s-econ { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; padding: 8px 0; border-bottom: 1px solid rgba(26,42,74,0.1); }
+.s-wrap { overflow-x: auto; max-width: 100%; }
+.s-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; background: #fff; border: 1px solid rgba(26,42,74,0.15); border-radius: 8px; font-family: sans-serif; font-size: 12.5px; line-height: 1.55; color: var(--text); }
+.s-table th, .s-table td { padding: 8px; border-bottom: 1px solid rgba(26,42,74,0.12); border-left: 1px solid rgba(26,42,74,0.08); vertical-align: top; text-align: left; overflow-wrap: anywhere; }
+.s-table th { background: #eef0f5; color: var(--navy); }
+.s-table th:first-child { width: 84px; position: sticky; left: 0; z-index: 1; font-size: 12px; border-left: none; }
+.s-table small { display: block; font-size: 11px; font-weight: 400; color: var(--muted); }
+.c-l { margin-bottom: 4px; }
+.c-l > small { display: inline; margin-left: 5px; }
+.c-l.none { color: var(--muted); font-size: 11.5px; }
+.c-l .pre { white-space: pre-wrap; }
+.c-l .k-tag { font-size: 11px; padding: 0 7px; margin-right: 3px; display: inline-block; }
+.c-l .k-tag.slow { background: #eceff5; color: var(--muted); }
+.c-g { border-bottom: 1px dashed rgba(26,42,74,0.18); padding-bottom: 6px; margin-bottom: 7px; }
+.s-table a, .s-table summary { color: #1f5fa8; }
+.s-table summary { cursor: pointer; }
+#studySec [hidden] { display: none; }
 /* === 人生年表 === */
 #pane-life [hidden] { display: none; }
 .life-checks { display: flex; flex-wrap: wrap; gap: 6px 14px; font-family: sans-serif; font-size: 12px; color: var(--navy); }
@@ -363,6 +454,7 @@
     </div>
     <h2 class="m-title" id="mTitle"></h2>
     <div class="k-line" id="kLine"></div>
+    <div class="m-jump" role="group" aria-label="このページの見出しへ移動"><button type="button" class="nav-btn" data-jump="mWorld">株価・ニュース</button><button type="button" class="nav-btn" data-jump="mKoyomi">東洋の暦</button><button type="button" class="nav-btn" data-jump="rulerSec">ルーラーの分析</button><button type="button" class="nav-btn" data-jump="studySec">過去の出来事と比べる</button></div>
     <div class="chart-opts">
       <label>アスペクトのオーブ<select class="transit-date-input" id="mOrb"><option value="1">1°以内</option><option value="3">3°以内</option><option value="5" selected>5°以内</option><option value="8">8°以内</option></select></label>
       <span class="line-key"><i style="background:#d02828"></i>スクエア・オポジション</span>
@@ -384,17 +476,67 @@
       <section><h3 class="m-h">読みどころ</h3><div id="mPoints" class="hcard"></div></section>
       <section><h3 class="m-h">天体同士のアスペクト</h3><table class="asp-table"><thead><tr><th>天体1</th><th>天体2</th><th>アスペクト</th><th>オーブ</th></tr></thead><tbody id="mAspects"></tbody></table></section>
     </div>
-    <div class="m-cols">
+    <div class="m-cols" id="mWorld">
       <section><h3 class="m-h">その日の株価</h3><div id="nStock" class="hcard" aria-live="polite"></div></section>
       <section><h3 class="m-h">その日のニュース（国内・海外）</h3><div id="nNews" class="hcard"></div></section>
     </div>
-    <div class="m-cols">
+    <div class="m-cols" id="mKoyomi">
       <section><h3 class="m-h">東洋の暦（日本時間の日付）</h3><div id="kDay" class="hcard"></div></section>
       <section><h3 class="m-h" id="kCalTitle"></h3><table class="k-cal"><thead><tr><th>日</th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th><th>土</th></tr></thead><tbody id="kCal"></tbody></table><p class="m-msg">日付を押すと、その日の図に移動します。薄茶色は土用の期間です。</p></section>
     </div>
     <details class="k-year" id="kYear"><summary id="kYearTitle"></summary><div class="k-year-list" id="kYearList"></div></details>
     <h3 class="m-h">ハウスごとの配置（プラシダス）</h3>
     <div class="house-grid" id="mHouses"></div>
+
+    <!-- ルーラーの分析：計算は rulers.js、画面は ruler-view.js -->
+    <section class="m-sec" id="rulerSec">
+      <h2>ルーラー（支配星）の分析</h2>
+      <p class="m-lead"><span class="r-src">計算</span> は天体の位置と対応表から決まる部分、<span class="r-src read">読み方</span> は占星術の解釈です。解釈は一つの見方で、出来事や相場を予測するものではありません。</p>
+      <div class="r-switch"><b class="m-lbl">支配星の方式</b><div class="mode-switch"><button type="button" data-scheme="modern">現代占星術</button><button type="button" data-scheme="classic">伝統占星術</button></div></div>
+      <p class="m-msg" id="rSchemeNote"></p>
+      <div class="m-cols">
+        <details class="r-box"><summary>ルーラーの仕組み（はじめての方へ）</summary><div class="hcard"><ol class="r-steps"><li>12のハウスは、それぞれ世の中の分野を表します（第4は国土・暮らし、第6は労働・健康など）。</li><li>ハウスの始まりの位置（カスプ）には、必ずどれかのサインがあります。</li><li>サインごとに、担当の天体が決まっています。これがルーラー（支配星）です。</li><li>そのルーラーが、今どのハウスにいるかを見ます。</li><li>2つのハウスが矢印でつながり、「この分野の話は、あの分野に表れやすい」と読みます。</li></ol><p class="m-msg">例：第4ハウスの始まりが乙女座なら、ルーラーは水星。水星が第6ハウスにいれば「第4ハウス → 第6ハウス」です。ハウスは時刻と場所で変わるため、数分〜数十分の違いで矢印が変わることがあります。</p></div></details>
+        <details class="r-box"><summary>サインと支配星の対応表</summary><table class="wheel-table"><thead><tr><th>サイン</th><th>現代</th><th>伝統</th></tr></thead><tbody id="rTable"></tbody></table><p class="m-msg">※は、方式によって支配星が変わるサイン。色つきの列が、いま使っている方式です。</p></details>
+      </div>
+      <h3 class="m-h">ハウスのルーラー連動図</h3>
+      <div class="r-legend"><span>矢印：ハウス → そのルーラーがいるハウス</span><span><i style="background:#b8860b"></i>選んだハウスから出る</span><span><i style="background:#2a62b8"></i>選んだハウスに来る</span></div>
+      <div class="r-map"><div id="rMap"></div><div id="rDetail" aria-live="polite"></div></div>
+      <div class="r-links" id="rLinks"></div>
+      <div class="m-cols">
+        <section><h3 class="m-h">ルーラー集中度ランキング</h3><div class="hcard"><div class="r-legend"><span><i class="ru"></i>ルーラーの数（来ているハウスの数）</span><span><i class="pl"></i>実際の天体の数</span></div><div id="rRank" role="list"></div><div id="rRankNote"></div><p class="m-msg">1つの天体が2つのハウスのルーラーになることもあるため、ルーラーの数は「ハウスいくつ分か」で数えます。合計は12です。</p></div></section>
+        <section><h3 class="m-h">ディスポジター（天体同士の支配関係）</h3><div id="rDisp"></div><p class="m-msg">矢印は、天体からその支配星へ向かいます。黄色は、行き着く先になっている天体です。</p><div class="hcard" id="rTerms"></div></section>
+      </div>
+      <h3 class="m-h">天体ごとのチェーン</h3>
+      <div class="r-chains" id="rChains"></div>
+    </section>
+
+    <!-- 過去の出来事との比較研究：処理は research.js -->
+    <section class="m-sec" id="studySec">
+      <h2>過去の出来事との比較研究</h2>
+      <p class="m-lead">過去の出来事の図を保存して、天体配置・ルーラー・暦・世の中の動きを横に並べて比べます。似た配置を探し、今を理解するための研究ノートです。</p>
+      <h3 class="m-h">比べる図を選ぶ</h3>
+      <label class="s-check"><input type="checkbox" id="sCur"><span>いま表示中の図も並べる</span></label>
+      <div class="s-list" id="sList"></div>
+      <div class="s-tools"><button type="button" class="nav-btn" id="sSample">例を入れる（2024/1/1 能登半島地震）</button><button type="button" class="nav-btn" id="sExport">記録をファイルに書き出す</button><label class="nav-btn">ファイルから読み込む<input type="file" id="sImport" accept="application/json,.json" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>
+      <p class="m-msg">記録は、このブラウザの中だけに保存されます。大切な記録は、ときどきファイルに書き出しておくと安心です。</p>
+      <div class="s-tools"><span id="sMsg" class="m-msg" role="status"></span><button type="button" class="nav-btn" id="sUndo" hidden>元に戻す</button></div>
+      <form class="s-form" id="sForm" novalidate>
+        <h3 class="m-h" id="sFormTitle" style="margin-top:0"></h3>
+        <p class="m-msg" id="sWhen"></p>
+        <label class="s-check" id="sMoveBox" hidden><input type="checkbox" id="sMove"><span>この出来事の日時・場所を、いま表示中の図に変える</span></label>
+        <label class="s-check"><input type="checkbox" id="sNoTime"><span>時刻が分からない（ハウスとルーラーは出しません）</span></label>
+        <label class="life-wide">出来事の名前<input class="form-input" id="sTitle" maxlength="100" placeholder="例：リーマン・ブラザーズ破綻"></label>
+        <label class="life-wide">出典URL（任意）<input class="form-input" id="sUrl" type="url" maxlength="1000" placeholder="https://"></label>
+        <label class="life-wide">研究メモ・気づき<textarea class="form-input" id="sNote" rows="4" maxlength="20000"></textarea></label>
+        <details class="r-box" id="sEconBox"><summary>経済指数・為替を自分で書き足す</summary><p class="m-msg">自動で出せるのは、株価が2026年1月から、為替が1999年1月からです。それより前の値は「未確認」になるので、調べた値をここに残せます。</p><div id="sEcon"></div><button type="button" class="nav-btn" id="sEconAdd" style="margin-top:8px">＋ 1行ふやす</button></details>
+        <div class="s-tools"><button class="action-btn" id="sSave"></button><button type="button" class="action-btn" id="sCancel" hidden>やめる</button></div>
+      </form>
+      <h3 class="m-h">比較表</h3>
+      <div class="s-wrap" id="sTable" tabindex="0" aria-label="比較表（横に動かせます）"></div>
+      <div id="sCommon"></div>
+      <div class="s-tools"><button type="button" class="action-btn" id="sCopy" hidden>比較の内容をコピー</button></div>
+      <p class="m-msg">株価と為替の区分：「確定終値」はその日の取引が終わった値、「参考レート（確定）」は欧州中央銀行が1日1回出す値、「速報値」は後で変わることがある値（手入力の時だけ使います）。「休場」は市場が休みの日、「未確認」は値を取得できなかったものです。</p>
+    </section>
   </div>
 
   <div id="natalView">
@@ -2432,11 +2574,14 @@ document.getElementById('compareBtn').addEventListener('click',renderComparison)
 <script src="./sky-events.js?v=15.3"></script>
 <script src="./journal-store.js"></script>
 <script src="./economic-events-data.js"></script>
-<script src="./market-data.js?v=15.5"></script>
+<script src="./market-data.js?v=16.0"></script>
 <script src="./day-news.js?v=15.5"></script>
 <script src="./calendar-ui.js"></script>
 <script src="./koyomi.js?v=15.4"></script>
-<script src="./mundane.js?v=15.5"></script>
+<script src="./rulers.js?v=16.0"></script>
+<script src="./ruler-view.js?v=16.0"></script>
+<script src="./research.js?v=16.0"></script>
+<script src="./mundane.js?v=16.0"></script>
 <script src="./chiron-data.js?v=15.3"></script>
 <script src="./life-timeline.js?v=15.3"></script>
 </body>
